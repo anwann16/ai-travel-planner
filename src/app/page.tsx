@@ -1,65 +1,120 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import Header from "@/components/Header";
+import TripWizard from "@/components/TripWizard";
+import ItineraryView from "@/components/ItineraryView";
+import type { Trip } from "@/lib/types";
 
 export default function Home() {
+  const [currentTrip, setCurrentTrip] = useState<Trip | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedItinerary, setGeneratedItinerary] = useState<string>("");
+
+  const handleTripCreate = async (tripData: {
+    destination: string;
+    startDate: string;
+    endDate: string;
+    budget: number;
+    currency: string;
+    travelers: number;
+    style: string;
+    interests: string[];
+  }) => {
+    setIsGenerating(true);
+    
+    try {
+      const response = await fetch("/api/itinerary/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(tripData),
+      });
+
+      const data = await response.json();
+      
+      if (data.trip) {
+        setCurrentTrip({
+          ...data.trip,
+          itinerary: [],
+        } as Trip);
+        setGeneratedItinerary(data.itinerary);
+      }
+    } catch (error) {
+      console.error("Failed to generate itinerary:", error);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleReset = () => {
+    setCurrentTrip(null);
+    setGeneratedItinerary("");
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <div className="relative min-h-screen bg-[#050508]">
+      <Header />
+
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-8">
+        {/* Hero */}
+        {!currentTrip && !isGenerating && (
+          <div className="text-center mb-8">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
+              Plan Your Perfect Trip with <span className="text-amber-400">AI</span>
+            </h2>
+            <p className="text-sm text-gray-500 max-w-lg mx-auto">
+              Intelligent travel planning powered by MiMo API. Get personalized itineraries with real-time prices, local food guides, and audio tours.
+            </p>
+            <div className="flex items-center justify-center gap-2 mt-4">
+              <span className="tag tag-amber">mimo-v2.5-pro</span>
+              <span className="tag tag-cyan">Multimodal</span>
+              <span className="tag tag-green">TTS</span>
+              <span className="tag tag-purple">1M Context</span>
+            </div>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {isGenerating && (
+          <div className="glass-card p-8 max-w-xl mx-auto text-center">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center mx-auto mb-4 animate-pulse">
+              <span className="text-2xl">✈️</span>
+            </div>
+            <h3 className="text-lg font-semibold text-white mb-2">Generating Your Itinerary...</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              MiMo AI is planning your perfect trip with deep reasoning and real-time data.
+            </p>
+            <div className="flex items-center justify-center gap-1">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="w-2 h-2 rounded-full bg-amber-400 animate-bounce"
+                  style={{ animationDelay: `${i * 0.15}s` }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Wizard */}
+        {!currentTrip && !isGenerating && <TripWizard onComplete={handleTripCreate} />}
+
+        {/* Itinerary View */}
+        {currentTrip && !isGenerating && (
+          <ItineraryView
+            trip={currentTrip}
+            itinerary={generatedItinerary}
+            onReset={handleReset}
+          />
+        )}
       </main>
+
+      {/* Footer */}
+      <footer className="text-center py-6 border-t border-white/5 mt-8">
+        <p className="text-xs text-gray-600">
+          Powered by <span className="text-amber-500">MiMo API</span> • Xiaomi MiMo Orbit 100T Program
+        </p>
+      </footer>
     </div>
   );
 }
